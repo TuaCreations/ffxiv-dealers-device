@@ -14,6 +14,7 @@ The first game is **American roulette on `/random 38`** (37 is 0, 38 is 00). The
 - **Roll capture:** after you close betting, your own `/random 38` is read from chat. Rolls out of anything else are ignored. A missed roll can be typed in by hand, and is marked that way in the history.
 - **Payouts:** each seat shows what it gets back. Trade it over and it's recorded, or put it on the player's tab.
 - **Tabs** (house credit), **free play** seats, round history, a session summary and a CSV export of the ledger.
+- **Test mode:** tick *Test mode* in the dealer window to try everything alone. Six test players are seated, and you can pretend trades in and out and pretend rolls (a real `/random 38` works too). Posts only show in your own chat log, no gil moves, and your real table, tabs and history are left untouched.
 - **Post to chat** (party chat mode): the round buttons post the table to /p (or /s, /y) so players without the plugin can follow. Lines are only sent when you press a button.
 
 **Player mode** (`/roulette player`)

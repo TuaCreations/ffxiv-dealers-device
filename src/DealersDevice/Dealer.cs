@@ -13,10 +13,55 @@ internal sealed class Dealer
     public Dealer(Plugin plugin)
     {
         this.plugin = plugin;
-        Table = TableStore.Load(plugin.Config.Rules);
+        RealTable = TableStore.Load(plugin.Config.Rules);
     }
 
-    public RouletteTable Table { get; }
+    /// <summary>The live table, saved to disk.</summary>
+    public RouletteTable RealTable { get; }
+
+    /// <summary>A throwaway table for test mode. Never saved, never touches real tabs or history.</summary>
+    public RouletteTable? TestTable { get; private set; }
+
+    /// <summary>
+    /// Test mode: no gil, no other players. Trades and rolls can be simulated, and posts are only
+    /// shown in your own chat log. The real table is left exactly as it was.
+    /// </summary>
+    public bool TestMode => TestTable != null;
+
+    public RouletteTable Table => TestTable ?? RealTable;
+
+    public const string TestPlayerPrefix = "Test Player ";
+
+    public void StartTest()
+    {
+        TestTable = new RouletteTable { Rules = Config.Rules };
+        for (var i = 1; i <= RouletteTable.SeatCount; i++)
+            TestTable.SeatPlayer(i, $"{TestPlayerPrefix}{i}");
+        StrayRoll = null;
+        Note("Test mode on. Nothing is saved, no gil moves, and posts only show in your chat log.");
+    }
+
+    public void EndTest()
+    {
+        TestTable = null;
+        StrayRoll = null;
+        plugin.Sender.Clear();
+        Note("Test mode off. Back to the real table.");
+    }
+
+    /// <summary>Test mode: pretend a seat's player traded gil (positive: to you; negative: you paid them).</summary>
+    public void SimulateTrade(int seat, long gilChange)
+    {
+        var s = Table.Seat(seat);
+        if (!TestMode || s.IsEmpty)
+            return;
+        var outcome = Table.RecordTrade(s.Player!, gilChange);
+        Note("[Test] " + outcome.Note, outcome.Kind == TradeKind.Unmatched);
+    }
+
+    /// <summary>Test mode: feeds a roll as if your /random 38 had shown it.</summary>
+    public void SimulateRoll(int value) =>
+        OnRoll(null, new Roll(null, value, Table.Rules.DieSize));
 
     /// <summary>Recent things that happened, newest last, for the dealer window.</summary>
     public List<(DateTime Time, string Text, bool Problem)> Log { get; } = [];
@@ -46,10 +91,21 @@ internal sealed class Dealer
         return r.Ok;
     }
 
-    public void Save() => TableStore.Save(Table);
+    public void Save()
+    {
+        if (!TestMode)
+            TableStore.Save(RealTable);
+    }
 
     public void Post(IEnumerable<string> lines)
     {
+        if (TestMode)
+        {
+            // Shown only to you, so you can check the posts without anyone seeing them.
+            foreach (var line in lines)
+                Services.Chat.Print(line, "Test post");
+            return;
+        }
         if (Config.PostToChat)
             Sender.Post(lines);
     }
@@ -113,6 +169,11 @@ internal sealed class Dealer
     {
         if (Config.Mode != PluginMode.Dealer || !Config.TrackTrades)
             return;
+        if (TestMode)
+        {
+            Note($"A real trade with {partner} ({Core.Chat.TablePosts.SignedGil(gilChange)}) happened during test mode and was not recorded.", true);
+            return;
+        }
         var outcome = Table.RecordTrade(partner, gilChange);
         Note(outcome.Note, outcome.Kind == TradeKind.Unmatched);
         Save();
@@ -151,6 +212,11 @@ internal sealed class Dealer
     {
         if (Config.Mode != PluginMode.Dealer)
             return;
+        if (TestMode)
+        {
+            Note($"{sender} sent a bet slip during test mode. It was not recorded.", true);
+            return;
+        }
         var seat = Table.SeatOf(sender);
         if (seat == null)
         {

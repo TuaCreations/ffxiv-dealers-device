@@ -23,6 +23,8 @@ internal sealed class DealerWindow : Window
     private string tabPlayer = "";
     private readonly AmountPicker tabAmount = new();
     private bool confirmForceClear;
+    private readonly AmountPicker testGil = new();
+    private string testRoll = "";
 
     public DealerWindow(Plugin plugin) : base("Roulette Dealer###DealersDeviceDealer")
     {
@@ -104,6 +106,64 @@ internal sealed class DealerWindow : Window
         }
         if (plugin.Trades.CurrentPartner is { Length: > 0 } partner)
             ImGui.TextColored(Palette.Gold, $"Trading with {partner}...");
+
+        var test = Dealer.TestMode;
+        if (ImGui.Checkbox("Test mode", ref test))
+        {
+            if (test)
+                Dealer.StartTest();
+            else
+                Dealer.EndTest();
+            seatNameFor = -1;
+        }
+        if (ImGui.IsItemHovered())
+            ImGui.SetTooltip("Try the whole table on your own: six test players, pretend trades and rolls,\nand posts shown only in your chat log. Your real table, tabs and history aren't touched.");
+        if (Dealer.TestMode)
+        {
+            ImGui.SameLine();
+            ImGui.TextColored(Palette.Gold, "TEST MODE: no gil moves, nothing is saved, posts only show in your chat log.");
+            ImGui.SameLine();
+            if (ImGui.SmallButton("Start over"))
+            {
+                Dealer.StartTest();
+                seatNameFor = -1;
+            }
+        }
+    }
+
+    private void DrawTestTools()
+    {
+        if (!Dealer.TestMode)
+            return;
+        ImGui.Separator();
+        ImGui.TextColored(Palette.Gold, $"Test tools for seat {selected}");
+        testGil.Draw("##testgil");
+        if (ImGui.Button("Pretend they traded me this"))
+        {
+            if (testGil.Value is { } g)
+                Dealer.SimulateTrade(selected, g);
+        }
+        ImGui.SameLine();
+        if (ImGui.Button("Pretend I paid them this"))
+        {
+            if (testGil.Value is { } g)
+                Dealer.SimulateTrade(selected, -g);
+        }
+        ImGui.SameLine();
+        if (ImGui.Button("Pay what's owed") && Table.Owed(selected) > 0)
+            Dealer.SimulateTrade(selected, -Table.Owed(selected));
+
+        ImGui.TextUnformatted("Roll:");
+        ImGui.SameLine();
+        ImGui.SetNextItemWidth(50);
+        ImGui.InputText("##testroll", ref testRoll, 3);
+        ImGui.SameLine();
+        if (ImGui.Button("Pretend I rolled this") && int.TryParse(testRoll, out var r))
+            Dealer.SimulateRoll(r);
+        if (ImGui.IsItemHovered())
+            ImGui.SetTooltip("1 to 36, 37 for 0, 38 for 00. Works like your /random 38 would,\nincluding being held if betting is still open.\nA real /random 38 works in test mode too.");
+        ImGui.SameLine();
+        ImGui.TextColored(Palette.Muted, "or type /random 38 yourself.");
     }
 
     // ---------- Table tab ----------
@@ -115,6 +175,7 @@ internal sealed class DealerWindow : Window
         DrawSeats();
         ImGui.Separator();
         DrawSelectedSeat();
+        DrawTestTools();
         ImGui.Separator();
         DrawBoard();
         DrawUnassigned();
@@ -368,7 +429,7 @@ internal sealed class DealerWindow : Window
 
         if (Table.Phase == RoundPhase.Rolled && Table.Owed(selected) > 0)
         {
-            ImGui.TextColored(Palette.Gold, $"Owed {Gil.Format(Table.Owed(selected))}. Trade it over (it's recorded automatically), or:");
+            ImGui.TextColored(Palette.Gold, $"Owed {Gil.Format(Table.Owed(selected))}. {(Dealer.TestMode ? "Pretend to pay it above" : "Trade it over (it's recorded automatically)")}, or:");
             ImGui.SameLine();
             if (ImGui.Button("Put on tab"))
                 Dealer.Do(() => Table.SettleToTab(selected), $"Seat {selected}'s winnings went on their tab.");
