@@ -1,0 +1,23 @@
+<Project Sdk="Dalamud.NET.Sdk/15.0.0">
+  <PropertyGroup>
+    <Version>0.1.0.0</Version>
+    <Authors>Tua Creations</Authors>
+    <Company>Tua Creations</Company>
+    <Copyright>Copyright (c) 2026 Tua Creations</Copyright>
+    <Description>In-character dealer and player tools for gil games of chance, starting with roulette.</Description>
+    <PackageProjectUrl>https://github.com/TuaCreations/ffxiv-dealers-device</PackageProjectUrl>
+    <IsPackable>false</IsPackable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <!-- Lets the plugin build on Linux and macOS too (CI, XIVLauncher.Core). -->
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\DealersDevice.Core\DealersDevice.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Content Include="images\icon.png" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="images\tua-creations.png" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>
