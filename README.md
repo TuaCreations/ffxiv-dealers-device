@@ -38,7 +38,7 @@ The first game is **American roulette on `/random 38`** (37 is 0, 38 is 00). The
 | Dozen, Column, Prime Line (2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31) | 3x | 1m | 3m |
 | Red/Black, Odd/Even, 1-18/19-36 | 2x | 1m | 2m |
 
-The multiplier is the total handed back, stake included. On 0 or 00, every outside bet loses. Red is 1, 3, 5, 7, 9, 12, 14, 16, 18, 21, 23, 25, 27, 28, 30, 32, 34 and 36, as on the house board. Multipliers and max bets can be changed in the dealer's House rules tab.
+The multiplier is the total handed back, stake included. On 0 or 00, every outside bet loses. Red is 1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34 and 36, the standard American layout, so colors alternate around the wheel. Multipliers and max bets can be changed in the dealer's House rules tab.
 
 ## Chat formats
 
