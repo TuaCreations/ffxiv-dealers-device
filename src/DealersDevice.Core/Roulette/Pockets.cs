@@ -12,9 +12,9 @@ public static class Pockets
     public const int DoubleZero = 38;
     public const int Count = 38;
 
-    /// <summary>Red numbers on the house board (28 is red and 19 is black on this table).</summary>
+    /// <summary>Red numbers, as on a standard American table, so colours alternate around the wheel.</summary>
     public static readonly IReadOnlySet<int> HouseRed = new HashSet<int>
-        { 1, 3, 5, 7, 9, 12, 14, 16, 18, 21, 23, 25, 27, 28, 30, 32, 34, 36 };
+        { 1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36 };
 
     /// <summary>American wheel order, clockwise, starting at 0.</summary>
     public static readonly IReadOnlyList<int> WheelOrder = new[]

@@ -77,12 +77,27 @@ public class BoardTests
     }
 
     [Fact]
-    public void House_colors_follow_the_sheet()
+    public void House_colors_are_the_standard_american_layout()
     {
         Assert.Equal(18, Enumerable.Range(1, 36).Count(n => Pockets.Color(n) == PocketColor.Red));
-        Assert.Equal(PocketColor.Red, Pockets.Color(28));
-        Assert.Equal(PocketColor.Black, Pockets.Color(19));
+        Assert.Equal(PocketColor.Red, Pockets.Color(19));
+        Assert.Equal(PocketColor.Black, Pockets.Color(28));
         Assert.Equal(PocketColor.Green, Pockets.Color(Pockets.DoubleZero));
+    }
+
+    [Fact]
+    public void Wheel_colors_alternate()
+    {
+        var numbers = Pockets.WheelOrder.Where(p => !Pockets.IsGreen(p)).ToList();
+        // Next to each other on the wheel, skipping 0 and 00, no two pockets share a colour.
+        for (var i = 0; i < Pockets.WheelOrder.Count; i++)
+        {
+            var a = Pockets.WheelOrder[i];
+            var b = Pockets.WheelOrder[(i + 1) % Pockets.WheelOrder.Count];
+            if (!Pockets.IsGreen(a) && !Pockets.IsGreen(b))
+                Assert.NotEqual(Pockets.Color(a), Pockets.Color(b));
+        }
+        Assert.Equal(36, numbers.Count);
     }
 
     [Fact]
