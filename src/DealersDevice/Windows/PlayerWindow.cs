@@ -2,6 +2,7 @@ using System.Numerics;
 using Dalamud.Bindings.ImGui;
 using Dalamud.Interface.Windowing;
 using DealersDevice.Core;
+using DealersDevice.Core.Blackjack;
 using DealersDevice.Core.Roulette;
 using DealersDevice.Ui;
 
@@ -16,10 +17,15 @@ internal sealed class PlayerWindow : Window
     private string dealer;
     private string? message;
     private bool messageBad;
+    private readonly CardEffects effects = new();
+    private GameKind? focus;
 
-    public PlayerWindow(Plugin plugin) : base("Roulette###DealersDevicePlayer")
+    public PlayerWindow(Plugin plugin) : base("Dealer's Device###DealersDevicePlayer")
     {
         this.plugin = plugin;
+        focus = plugin.Config.PlayerGame;
+        plugin.Player.Blackjack.NaturalShown += seat => effects.Trigger(CardEffects.Key(seat), true);
+        plugin.Player.Blackjack.BustShown += (seat, hand) => effects.Trigger(CardEffects.Key(seat, hand), false);
         dealer = plugin.Config.DealerName;
         Size = new Vector2(760, 760);
         SizeCondition = ImGuiCond.FirstUseEver;
@@ -41,11 +47,102 @@ internal sealed class PlayerWindow : Window
             plugin.WheelWindow.Toggle();
 
         DrawDealer();
-        ImGui.Separator();
-        DrawStatus();
-        ImGui.Separator();
-        DrawBoardAndSlip();
+        if (ImGui.BeginTabBar("player-games"))
+        {
+            if (GameTab("Roulette", GameKind.Roulette))
+            {
+                DrawStatus();
+                ImGui.Separator();
+                DrawBoardAndSlip();
+                ImGui.EndTabItem();
+            }
+            if (GameTab("Blackjack", GameKind.Blackjack))
+            {
+                DrawBlackjack();
+                ImGui.EndTabItem();
+            }
+            ImGui.EndTabBar();
+        }
+        focus = null;
         Credit.Footer(plugin);
+    }
+
+    /// <summary>Shows a game's tab the next time the window draws.</summary>
+    public void Focus(GameKind game) => focus = game;
+
+    private bool GameTab(string label, GameKind game)
+    {
+        if (!ImGui.BeginTabItem(label, focus == game ? ImGuiTabItemFlags.SetSelected : ImGuiTabItemFlags.None))
+            return false;
+        if (plugin.Config.PlayerGame != game)
+        {
+            plugin.Config.PlayerGame = game;
+            plugin.Config.Save();
+        }
+        return true;
+    }
+
+    private void DrawBlackjack()
+    {
+        effects.Enabled = plugin.Config.CardEffects;
+        var v = Player.Blackjack;
+        var phase = v.Phase switch
+        {
+            BjPhase.Betting => "Taking bets. Trade your bet to the dealer",
+            BjPhase.Dealing => "Dealing",
+            BjPhase.PlayerTurns => v.ActiveSeat is { } a && v.Seats.TryGetValue(a, out var turn) ? $"{Core.Chat.TablePosts.ShortName(turn.Player)}'s turn" : "Players' turns",
+            BjPhase.DealerTurn => "Dealer's turn",
+            _ => "Hand over",
+        };
+        ImGui.TextUnformatted(v.Round > 0 ? $"Hand {v.Round}" : "Hand");
+        ImGui.SameLine();
+        ImGui.TextColored(v.Phase == BjPhase.Settled ? Palette.Gold : Palette.Muted, phase);
+        if (Player.LastHeardFromBlackjack == null)
+            ImGui.TextColored(Palette.Muted, "No blackjack posts yet. The dealer's plugin posts the cards to party chat.");
+
+        var mine = v.SeatOf(Me);
+        if (mine != null)
+        {
+            DrawMoves(mine.Number);
+            if (mine.Result is { } r)
+                ImGui.TextColored(r.Returned >= r.Bet ? Palette.Good : Palette.Bad,
+                    r.Returned > r.Bet ? $"You win {Gil.Format(r.Returned)} back on {Gil.Format(r.Bet)}!"
+                    : r.Returned == r.Bet ? $"Push. Your {Gil.Format(r.Bet)} comes back (or stays for the next hand)."
+                    : r.Returned > 0 ? $"You get {Gil.Format(r.Returned)} back on {Gil.Format(r.Bet)}."
+                    : $"You lose {Gil.Format(r.Bet)}.");
+        }
+        if (v.Tabs.TryGetValue(Me, out var tab) || v.Tabs.TryGetValue(mine?.Player ?? "", out tab))
+            ImGui.TextUnformatted($"Your tab: {Gil.Format(tab)}");
+        if (message != null)
+            ImGui.TextColored(messageBad ? Palette.Bad : Palette.Good, message);
+
+        BlackjackFelt.Draw("pfelt", BlackjackFelt.From(v, Me), effects, 100);
+
+        ImGui.TextColored(Palette.Muted, "Cards are the dealer's /dice 13 (1 is an Ace, 11 to 13 are J, Q, K). Suits are only for looks.");
+        ImGui.TextColored(Palette.Muted, "Naturals pay 2.5x at once. Wins pay 2x. The dealer stands on a hard 17.");
+    }
+
+    private void DrawMoves(int seat)
+    {
+        var v = Player.Blackjack;
+        if (v.ActiveSeat != seat || v.Phase != BjPhase.PlayerTurns)
+            return;
+        ImGui.TextColored(Palette.Gold, "Your turn!");
+        foreach (var action in Enum.GetValues<BjAction>())
+        {
+            ImGui.SameLine();
+            var can = v.Can(seat, action);
+            if (!can)
+                ImGui.BeginDisabled();
+            if (ImGui.Button(Core.Blackjack.BjPosts.AskWord(action) + "##move"))
+            {
+                var err = Player.Ask(action);
+                Show(err ?? $"Asked the dealer to {BlackjackTable.Describe(action)}."
+                    + (action is BjAction.DoubleDown or BjAction.Split ? " Trade the extra bet over." : ""), err == null);
+            }
+            if (!can)
+                ImGui.EndDisabled();
+        }
     }
 
     private void DrawDealer()

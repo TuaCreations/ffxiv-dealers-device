@@ -1,3 +1,4 @@
+using DealersDevice.Core.Blackjack;
 using DealersDevice.Core.Roulette;
 using Newtonsoft.Json;
 
@@ -47,6 +48,44 @@ internal static class TableStore
         catch (Exception e)
         {
             Services.Log.Error(e, "Couldn't save the table.");
+        }
+    }
+
+    private static string BlackjackPath => Path.Combine(Services.PluginInterface.GetPluginConfigDirectory(), "blackjack-table.json");
+
+    /// <summary>The blackjack table. Its tabs come from the roulette table's ledger, which is saved with roulette.</summary>
+    public static BlackjackTable LoadBlackjack(BlackjackRules rules, Ledger ledger)
+    {
+        BlackjackTable table;
+        try
+        {
+            table = File.Exists(BlackjackPath)
+                ? JsonConvert.DeserializeObject<BlackjackTable>(File.ReadAllText(BlackjackPath), Settings) ?? new BlackjackTable()
+                : new BlackjackTable();
+        }
+        catch (Exception e)
+        {
+            Services.Log.Error(e, "Couldn't read the saved blackjack table. Starting a fresh one and keeping the old file.");
+            if (File.Exists(BlackjackPath))
+                File.Copy(BlackjackPath, BlackjackPath + $".broken-{DateTime.UtcNow:yyyyMMddHHmmss}", true);
+            table = new BlackjackTable();
+        }
+        table.Rules = rules;
+        table.UseLedger(ledger);
+        return table;
+    }
+
+    public static void Save(BlackjackTable table)
+    {
+        try
+        {
+            var tmp = BlackjackPath + ".tmp";
+            File.WriteAllText(tmp, JsonConvert.SerializeObject(table, Settings));
+            File.Move(tmp, BlackjackPath, true);
+        }
+        catch (Exception e)
+        {
+            Services.Log.Error(e, "Couldn't save the blackjack table.");
         }
     }
 

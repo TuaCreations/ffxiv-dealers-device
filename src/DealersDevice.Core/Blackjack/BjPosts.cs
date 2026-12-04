@@ -305,11 +305,16 @@ public sealed class BjView
                 ActiveSeat = null;
                 break;
             case BjPost.BetsClosed c:
+                if (Phase == BjPhase.Settled || c.Round != Round && Seats.Count == 0)
+                    Reset(c.Round);
                 Round = c.Round;
                 Phase = BjPhase.Dealing;
                 break;
             case BjPost.SeatBet b:
             {
+                // The dealer didn't post "bets are open": a new bet after a finished hand starts the next one.
+                if (Phase == BjPhase.Settled)
+                    Reset(Round + 1);
                 var s = SeatFor(b.Seat, b.Player);
                 s.FreePlay = b.FreePlay;
                 if (s.Hands.Count == 0)

@@ -20,7 +20,18 @@ public readonly record struct Card(int Rank, Suit Suit)
 
     public static bool IsValidRank(int rank) => rank is >= 1 and <= 13;
 
-    /// <summary>Reads "7♥", "10♦", "K♠" or "A♣".</summary>
+    /// <summary>The suit as a letter (S, H, C, D), for chat that won't take the symbols.</summary>
+    public static readonly string[] SuitLetters = ["S", "H", "C", "D"];
+
+    /// <summary>Swaps suit symbols for letters ("7♥" to "7H").</summary>
+    public static string WithSuitLetters(string text)
+    {
+        for (var i = 0; i < SuitSymbols.Length; i++)
+            text = text.Replace(SuitSymbols[i], SuitLetters[i]);
+        return text;
+    }
+
+    /// <summary>Reads "7♥", "10♦", "K♠" or "A♣", or with suit letters ("7H", "10D").</summary>
     public static bool TryParse(string text, out Card card)
     {
         card = default;
@@ -28,6 +39,8 @@ public readonly record struct Card(int Rank, Suit Suit)
         if (text.Length < 2)
             return false;
         var suitIndex = Array.IndexOf(SuitSymbols, text[^1..]);
+        if (suitIndex < 0)
+            suitIndex = Array.FindIndex(SuitLetters, l => l.Equals(text[^1..], StringComparison.OrdinalIgnoreCase));
         if (suitIndex < 0)
             return false;
         var rank = text[..^1] switch

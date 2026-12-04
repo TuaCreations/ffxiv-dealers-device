@@ -6,7 +6,7 @@ using DealersDevice.Core.Roulette;
 namespace DealersDevice.Ui;
 
 /// <summary>
-/// An American roulette wheel drawn with ImGui. It only shows results; it never picks one.
+/// An American roulette wheel: the creator's wheel art, with its pocket ring turning (falls back to a drawn wheel if the art is missing). It only shows results; it never picks one.
 /// <see cref="Spin"/> starts it turning, and <see cref="Land"/> eases it to a stop on the
 /// pocket the dealer's /random rolled.
 /// </summary>
@@ -107,12 +107,67 @@ internal sealed class WheelWidget
         }
     }
 
+    // Where things sit in the wheel art, in pixels of the 1254 px original. The pocket ring isn't centered in the frame.
+    private const float ArtSize = 1254f;
+    private static readonly Vector2 ArtCenter = new(626, 599);
+    private const float DiscRadius = 440f;   // the turning part: pocket ring and hub
+    private const float PocketRadius = 358f; // middle of the colored pockets, where the ball comes to rest
+    private const float TrackRadius = 455f;  // the ball track outside the numbers
+    private const float BallRadius = 12f;
+
+    private static string ImagePath(string file) => Path.Combine(Services.PluginInterface.AssemblyLocation.Directory!.FullName, "images", file);
+
     public void Draw(float diameter)
     {
         Advance();
         var start = ImGui.GetCursorScreenPos();
         ImGui.Dummy(new Vector2(diameter, diameter));
         var dl = ImGui.GetWindowDrawList();
+
+        var baseArt = Services.Textures.GetFromFileAbsolute(ImagePath("wheel-base.jpg")).GetWrapOrDefault();
+        var discArt = Services.Textures.GetFromFileAbsolute(ImagePath("wheel-disc.png")).GetWrapOrDefault();
+        if (baseArt != null && discArt != null)
+        {
+            DrawArt(dl, start, diameter, baseArt.Handle, discArt.Handle);
+            return;
+        }
+        DrawPlain(dl, start, diameter);
+    }
+
+    private void DrawArt(ImDrawListPtr dl, Vector2 start, float diameter, ImTextureID baseArt, ImTextureID discArt)
+    {
+        var k = diameter / ArtSize;
+        dl.AddImage(baseArt, start, start + new Vector2(diameter, diameter));
+
+        // Turn the pocket ring. In the art, pocket 0 is at the top and the wheel order runs clockwise,
+        // so the art's turn is how far the wheel has moved from the pointer.
+        var c = start + ArtCenter * k;
+        var r = DiscRadius * k;
+        var turn = wheelAngle - Pointer;
+        var (sin, cos) = MathF.SinCos(turn);
+        Vector2 Corner(float x, float y) => c + new Vector2(x * cos - y * sin, x * sin + y * cos) * r;
+        dl.AddImageQuad(discArt, Corner(-1, -1), Corner(1, -1), Corner(1, 1), Corner(-1, 1),
+            new Vector2(0, 0), new Vector2(1, 0), new Vector2(1, 1), new Vector2(0, 1), 0xFFFFFFFF);
+
+        // The ball rides the outer track while spinning, then drops into the pocket under the pointer.
+        var rest = PocketRadius * k;
+        var track = TrackRadius * k;
+        var ballR = IsSpinning ? track : rest;
+        if (landing is { } l)
+        {
+            var t = (float)Math.Clamp((Now - l.Start) / LandSeconds, 0, 1);
+            var drop = Math.Clamp((t - 0.55f) / 0.45f, 0, 1);
+            ballR = track + (rest - track) * drop * drop;
+        }
+        var ball = c + Dir(ballAngle) * ballR;
+        var size = MathF.Max(3, BallRadius * k);
+        dl.AddCircleFilled(ball + new Vector2(size * 0.25f, size * 0.3f), size, Palette.U32(new Vector4(0, 0, 0, 0.45f)), 20);
+        dl.AddCircleFilled(ball, size, Palette.U32(new Vector4(0.93f, 0.93f, 0.95f, 1)), 20);
+        dl.AddCircleFilled(ball - new Vector2(size * 0.3f, size * 0.35f), size * 0.4f, Palette.U32(new Vector4(1, 1, 1, 0.9f)), 12);
+    }
+
+    private void DrawPlain(ImDrawListPtr dl, Vector2 start, float diameter)
+    {
         var c = start + new Vector2(diameter / 2);
         var outer = diameter / 2 - 4;
         var rim = outer * 0.92f;

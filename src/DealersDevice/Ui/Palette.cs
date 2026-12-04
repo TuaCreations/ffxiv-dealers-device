@@ -7,7 +7,8 @@ namespace DealersDevice.Ui;
 internal static class Palette
 {
     public static readonly Vector4 Felt = new(0.02f, 0.33f, 0.13f, 1f);
-    public static readonly Vector4 Red = new(0.78f, 0.08f, 0.08f, 1f);
+    /// <summary>The "red" pockets show purple, to match the creator's wheel art.</summary>
+    public static readonly Vector4 Red = new(0.44f, 0.21f, 0.62f, 1f);
     public static readonly Vector4 Black = new(0.08f, 0.08f, 0.08f, 1f);
     public static readonly Vector4 Green = new(0.0f, 0.5f, 0.18f, 1f);
     public static readonly Vector4 Line = new(0.95f, 0.95f, 0.9f, 0.9f);
@@ -27,6 +28,7 @@ internal static class Palette
         new(0.56f, 0.49f, 0.76f, 1f),
         new(0.72f, 0.72f, 0.72f, 1f),
         new(0.44f, 0.66f, 0.86f, 1f),
+        new(0.40f, 0.82f, 0.74f, 1f),
     ];
 
     /// <summary>Seat 0 is the player's own unsent bet slip.</summary>

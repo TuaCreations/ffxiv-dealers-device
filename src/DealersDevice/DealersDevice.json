@@ -1,9 +1,9 @@
 {
   "Author": "Tua Creations",
   "Name": "Dealer's Device",
-  "Punchline": "Run and follow in-character roulette with the game's own /random.",
-  "Description": "A dealer and player companion for in-character games of chance. The first game is American roulette on /random 38 (37 is 0, 38 is 00).\n\nDealers get seats, a clickable betting board, trade tracking, roll capture, payouts and player tabs. Players get the same board, a bet slip and a spinning wheel. An optional party chat mode lets players without the plugin follow along.\n\nThe game's /random decides every result, and gil only ever moves through normal trades.\n\nMade by Tua Creations.",
+  "Punchline": "Run and follow in-character roulette and blackjack with the game's own /random and /dice.",
+  "Description": "A dealer and player companion for in-character games of chance. Games: American roulette on /random 38 (37 is 0, 38 is 00), and party blackjack on /dice 13.\n\nDealers get seats, trade tracking, roll capture, payouts, shared player tabs, a roulette board and wheel, and a blackjack table with editable macros. Players get the roulette board and bet slip, and the blackjack cards with Hit, Stand, Double down and Split buttons. An optional party chat mode lets players without the plugin follow along.\n\nThe game's /random and /dice decide every result, and gil only ever moves through normal trades.\n\nMade by Tua Creations.",
   "ApplicableVersion": "any",
-  "Tags": [ "roulette", "casino", "gambling", "roleplay", "dice" ],
+  "Tags": [ "roulette", "blackjack", "casino", "gambling", "roleplay", "dice" ],
   "RepoUrl": "https://github.com/TuaCreations/ffxiv-dealers-device"
 }

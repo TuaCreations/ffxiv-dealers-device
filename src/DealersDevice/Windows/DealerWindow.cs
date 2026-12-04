@@ -25,10 +25,14 @@ internal sealed class DealerWindow : Window
     private bool confirmForceClear;
     private readonly AmountPicker testGil = new();
     private string testRoll = "";
+    private readonly BlackjackPanel blackjack;
+    private GameKind? focus;
 
-    public DealerWindow(Plugin plugin) : base("Roulette Dealer###DealersDeviceDealer")
+    public DealerWindow(Plugin plugin) : base("Dealer's Device###DealersDeviceDealer")
     {
         this.plugin = plugin;
+        blackjack = new BlackjackPanel(plugin);
+        focus = plugin.Config.DealerGame;
         Size = new Vector2(820, 900);
         SizeCondition = ImGuiCond.FirstUseEver;
         SizeConstraints = new WindowSizeConstraints { MinimumSize = new Vector2(620, 500), MaximumSize = new Vector2(4000, 4000) };
@@ -38,14 +42,45 @@ internal sealed class DealerWindow : Window
     private RouletteTable Table => plugin.Dealer.Table;
     private Configuration Config => plugin.Config;
 
+    /// <summary>Shows a game's tab the next time the window draws.</summary>
+    public void Focus(GameKind game) => focus = game;
+
+    private bool Tab(string label, GameKind? game)
+    {
+        var flags = game != null && focus == game && label is "Roulette" or "Blackjack" ? ImGuiTabItemFlags.SetSelected : ImGuiTabItemFlags.None;
+        if (!ImGui.BeginTabItem(label, flags))
+            return false;
+        if (game is { } g && Config.DealerGame != g)
+        {
+            Config.DealerGame = g;
+            Config.Save();
+        }
+        return true;
+    }
+
     public override void Draw()
     {
         DrawHeader();
         if (ImGui.BeginTabBar("dealer-tabs"))
         {
-            if (ImGui.BeginTabItem("Table"))
+            if (Tab("Roulette", GameKind.Roulette))
             {
                 DrawTable();
+                ImGui.EndTabItem();
+            }
+            if (Tab("Blackjack", GameKind.Blackjack))
+            {
+                blackjack.DrawTable(DrawLog);
+                ImGui.EndTabItem();
+            }
+            if (Tab("Blackjack macros", GameKind.Blackjack))
+            {
+                blackjack.DrawMacros();
+                ImGui.EndTabItem();
+            }
+            if (Tab("Blackjack settings", GameKind.Blackjack))
+            {
+                blackjack.DrawSettings();
                 ImGui.EndTabItem();
             }
             if (ImGui.BeginTabItem("Tabs and history"))
@@ -53,13 +88,14 @@ internal sealed class DealerWindow : Window
                 DrawTabs();
                 ImGui.EndTabItem();
             }
-            if (ImGui.BeginTabItem("House rules"))
+            if (ImGui.BeginTabItem("Roulette rules"))
             {
                 DrawRules();
                 ImGui.EndTabItem();
             }
             ImGui.EndTabBar();
         }
+        focus = null;
         Credit.Footer(plugin);
     }
 
@@ -115,9 +151,10 @@ internal sealed class DealerWindow : Window
             else
                 Dealer.EndTest();
             seatNameFor = -1;
+            blackjack.ResetSelection();
         }
         if (ImGui.IsItemHovered())
-            ImGui.SetTooltip("Try the whole table on your own: six test players, pretend trades and rolls,\nand posts shown only in your chat log. Your real table, tabs and history aren't touched.");
+            ImGui.SetTooltip("Try both tables on your own: test players, pretend trades and rolls,\nand posts shown only in your chat log. Your real tables, tabs and history aren't touched.");
         if (Dealer.TestMode)
         {
             ImGui.SameLine();
@@ -127,6 +164,7 @@ internal sealed class DealerWindow : Window
             {
                 Dealer.StartTest();
                 seatNameFor = -1;
+                blackjack.ResetSelection();
             }
         }
     }
@@ -561,7 +599,7 @@ internal sealed class DealerWindow : Window
 
     private void DrawTabs()
     {
-        ImGui.TextUnformatted("Open tabs");
+        ImGui.TextUnformatted("Open tabs (shared by roulette and blackjack)");
         if (Table.Ledger.Tabs.Count == 0)
             ImGui.TextColored(Palette.Muted, "No one has a tab yet.");
         foreach (var (player, balance) in Table.Ledger.Tabs.OrderBy(t => t.Key).ToList())
@@ -595,7 +633,7 @@ internal sealed class DealerWindow : Window
 
         ImGui.Separator();
         var (rounds, bet, returned, house) = Table.Summary();
-        ImGui.TextUnformatted($"This table: {rounds} round(s), {Gil.Format(bet)} bet, {Gil.Format(returned)} paid back, house {Core.Chat.TablePosts.SignedGil(house)}");
+        ImGui.TextUnformatted($"Roulette: {rounds} round(s), {Gil.Format(bet)} bet, {Gil.Format(returned)} paid back, house {Core.Chat.TablePosts.SignedGil(house)}");
         if (ImGui.BeginChild("history", new Vector2(0, 0), true))
         {
             foreach (var r in Table.History.AsEnumerable().Reverse())

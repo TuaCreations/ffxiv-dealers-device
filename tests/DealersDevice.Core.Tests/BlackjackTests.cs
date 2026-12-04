@@ -48,6 +48,10 @@ public class BlackjackTests
                 Assert.True(Card.TryParse(C(r, suit).ToString(), out var c));
                 Assert.Equal(C(r, suit), c);
             }
+        Assert.True(Card.TryParse("10H", out var lettered));
+        Assert.Equal(C(10, Suit.Hearts), lettered);
+        Assert.True(BjPostParser.TryParse(Card.WithSuitLetters("[Blackjack] Dealer draws K♦, total 10."), out var post));
+        Assert.Equal(C(13, Suit.Diamonds), ((BjPost.Card)post).Drawn);
         Assert.False(Card.TryParse("1♠", out _));
         Assert.False(Card.TryParse("7X", out _));
     }

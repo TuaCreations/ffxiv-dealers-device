@@ -13,6 +13,7 @@ namespace DealersDevice;
 public sealed class Plugin : IDalamudPlugin
 {
     private const string Command = "/roulette";
+    private const string BlackjackCommand = "/blackjack";
 
     internal Configuration Config { get; }
     internal ChatSender Sender { get; }
@@ -52,10 +53,16 @@ public sealed class Plugin : IDalamudPlugin
         Listener.Rolled += Player.OnRoll;
         Listener.SlipReceived += Dealer.OnSlip;
         Listener.TablePosted += Player.OnPost;
+        Listener.BlackjackPosted += Dealer.Blackjack.OnPost;
+        Listener.BlackjackPosted += Player.OnBlackjackPost;
 
         Services.Commands.AddHandler(Command, new CommandInfo(OnCommand)
         {
             HelpMessage = "Open the roulette table. Add \"dealer\", \"player\", \"wheel\" or \"about\".",
+        });
+        Services.Commands.AddHandler(BlackjackCommand, new CommandInfo(OnBlackjackCommand)
+        {
+            HelpMessage = "Open the blackjack table.",
         });
         Services.PluginInterface.UiBuilder.Draw += Windows.Draw;
         Services.PluginInterface.UiBuilder.OpenMainUi += OpenMain;
@@ -78,6 +85,18 @@ public sealed class Plugin : IDalamudPlugin
         PlayerWindow.IsOpen = mode == PluginMode.Player;
     }
 
+    private void OnBlackjackCommand(string command, string args)
+    {
+        if (Config.Mode == PluginMode.Dealer)
+            Config.DealerGame = GameKind.Blackjack;
+        else
+            Config.PlayerGame = GameKind.Blackjack;
+        Config.Save();
+        OpenMain();
+        DealerWindow.Focus(GameKind.Blackjack);
+        PlayerWindow.Focus(GameKind.Blackjack);
+    }
+
     private void OnCommand(string command, string args)
     {
         switch (args.Trim().ToLowerInvariant())
@@ -95,7 +114,13 @@ public sealed class Plugin : IDalamudPlugin
                 AboutWindow.Toggle();
                 break;
             default:
+                if (Config.Mode == PluginMode.Dealer)
+                    Config.DealerGame = GameKind.Roulette;
+                else
+                    Config.PlayerGame = GameKind.Roulette;
                 OpenMain();
+                DealerWindow.Focus(GameKind.Roulette);
+                PlayerWindow.Focus(GameKind.Roulette);
                 break;
         }
     }
@@ -103,6 +128,7 @@ public sealed class Plugin : IDalamudPlugin
     public void Dispose()
     {
         Services.Commands.RemoveHandler(Command);
+        Services.Commands.RemoveHandler(BlackjackCommand);
         Services.PluginInterface.UiBuilder.Draw -= Windows.Draw;
         Services.PluginInterface.UiBuilder.OpenMainUi -= OpenMain;
         Services.PluginInterface.UiBuilder.OpenConfigUi -= OpenMain;

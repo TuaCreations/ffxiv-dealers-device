@@ -1,3 +1,4 @@
+using System.Runtime.Serialization;
 using System.Text.Json;
 using DealersDevice.Core.Roulette;
 
@@ -132,12 +133,17 @@ public sealed class BlackjackTable
     private readonly Stack<(string State, Dictionary<string, long> Tabs, int HistoryCount)> undo = new();
 
     /// <summary>Events from the last change, oldest first.</summary>
+    [IgnoreDataMember]
     public List<BjEvent> Events { get; } = [];
 
     // Shortcuts.
+    [IgnoreDataMember]
     public BjSeat[] Seats => State.Seats;
+    [IgnoreDataMember]
     public List<Card> DealerCards => State.DealerCards;
+    [IgnoreDataMember]
     public BjPhase Phase => State.Phase;
+    [IgnoreDataMember]
     public int Round => State.Round;
 
     /// <summary>Uses a ledger shared with the other games, so a player's tab is the same at every table.</summary>
@@ -386,6 +392,7 @@ public sealed class BlackjackTable
         }
     }
 
+    [IgnoreDataMember]
     public bool WantsCard => Phase switch
     {
         BjPhase.Dealing => true,
@@ -668,6 +675,7 @@ public sealed class BlackjackTable
         return OpResult.Success;
     }
 
+    [IgnoreDataMember]
     public bool DealerNatural => DealerCards.Count == 2 && DealerTotal().Total == 21;
 
     private void Settle()
@@ -754,6 +762,7 @@ public sealed class BlackjackTable
             .Select(s => new BjSeatResult(s.Number, s.Player!, s.TotalBet, Returned(s.Number), s.Hands.Select(h => h.Result).ToList(), s.FreePlay))
             .ToList();
 
+    [IgnoreDataMember]
     public bool CanClear => Phase == BjPhase.Settled && Seats.All(s => Owed(s.Number) == 0);
 
     /// <summary>Saves the hand to history and clears the table. Unplaced gil stays with its seat.</summary>
@@ -818,6 +827,7 @@ public sealed class BlackjackTable
 
     // ---------- Undo ----------
 
+    [IgnoreDataMember]
     public bool CanUndo => undo.Count > 0;
 
     /// <summary>Takes back the last card or move (for a roll in the wrong chat, a misclick and so on). Trades and payouts can't be undone.</summary>
