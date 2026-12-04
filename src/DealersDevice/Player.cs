@@ -1,4 +1,5 @@
 using DealersDevice.Core;
+using DealersDevice.Core.Blackjack;
 using DealersDevice.Core.Chat;
 using DealersDevice.Core.Roulette;
 
@@ -17,6 +18,31 @@ internal sealed class Player
     }
 
     public PlayerView View { get; } = new();
+
+    /// <summary>The blackjack table as the dealer's posts show it.</summary>
+    public BjView Blackjack { get; } = new();
+
+    public DateTime? LastHeardFromBlackjack { get; private set; }
+
+    public void OnBlackjackPost(string sender, BjPost post)
+    {
+        if (plugin.Config.Mode != PluginMode.Player || post is BjPost.Ask || !FromDealer(sender))
+            return;
+        LastHeardFromDealer = LastHeardFromBlackjack = DateTime.Now;
+        Blackjack.Apply(post);
+    }
+
+    /// <summary>Asks the dealer for a move by posting it to party chat. The dealer still rolls and carries it out.</summary>
+    public string? Ask(BjAction action)
+    {
+        var me = Services.PlayerState.IsLoaded ? Services.PlayerState.CharacterName : "";
+        if (Blackjack.SeatOf(me) is not { } seat)
+            return "You don't have a seat at the table yet.";
+        if (!Blackjack.Can(seat.Number, action))
+            return $"You can't {BlackjackTable.Describe(action)} right now.";
+        plugin.Sender.Commands("/p " + BjPosts.Ask(seat.Number, action));
+        return null;
+    }
 
     /// <summary>The bets the player is planning, before sending them to the dealer.</summary>
     public List<(string SpotId, long Amount)> Slip { get; } = [];

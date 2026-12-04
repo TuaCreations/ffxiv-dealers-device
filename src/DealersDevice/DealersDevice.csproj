@@ -1,10 +1,10 @@
 <Project Sdk="Dalamud.NET.Sdk/15.0.0">
   <PropertyGroup>
-    <Version>0.1.0.0</Version>
+    <Version>0.2.0.0</Version>
     <Authors>Tua Creations</Authors>
     <Company>Tua Creations</Company>
     <Copyright>Copyright (c) 2026 Tua Creations</Copyright>
-    <Description>In-character dealer and player tools for gil games of chance, starting with roulette.</Description>
+    <Description>In-character dealer and player tools for gil games of chance, roulette and blackjack.</Description>
     <PackageProjectUrl>https://github.com/TuaCreations/ffxiv-dealers-device</PackageProjectUrl>
     <IsPackable>false</IsPackable>
     <ImplicitUsings>enable</ImplicitUsings>
@@ -19,5 +19,8 @@
   <ItemGroup>
     <Content Include="images\icon.png" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="images\tua-creations.png" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="images\wheel-base.jpg" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="images\wheel-disc.png" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="images\cards\*.jpg" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

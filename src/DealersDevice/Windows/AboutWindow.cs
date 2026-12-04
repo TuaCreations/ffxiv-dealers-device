@@ -26,8 +26,8 @@ internal sealed class AboutWindow : Window
         ImGui.TextUnformatted($"Dealer's Device {Version}");
         ImGui.TextUnformatted("Created by Tua Creations.");
         ImGui.Spacing();
-        ImGui.TextColored(Palette.Muted, "Roulette for in-character tables. The game's /random decides");
-        ImGui.TextColored(Palette.Muted, "every result, and gil only moves through normal trades.");
+        ImGui.TextColored(Palette.Muted, "Roulette and blackjack for in-character tables. The game's");
+        ImGui.TextColored(Palette.Muted, "/random and /dice decide every result, and gil only moves through normal trades.");
         ImGui.Spacing();
         if (ImGui.Button("Close"))
             IsOpen = false;

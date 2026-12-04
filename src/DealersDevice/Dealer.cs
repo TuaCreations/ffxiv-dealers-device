@@ -14,7 +14,11 @@ internal sealed class Dealer
     {
         this.plugin = plugin;
         RealTable = TableStore.Load(plugin.Config.Rules);
+        Blackjack = new BlackjackDealer(plugin, this);
     }
+
+    /// <summary>The blackjack table. It shares this table's ledger, so tabs carry between games.</summary>
+    public BlackjackDealer Blackjack { get; }
 
     /// <summary>The live table, saved to disk.</summary>
     public RouletteTable RealTable { get; }
@@ -37,6 +41,7 @@ internal sealed class Dealer
         TestTable = new RouletteTable { Rules = Config.Rules };
         for (var i = 1; i <= RouletteTable.SeatCount; i++)
             TestTable.SeatPlayer(i, $"{TestPlayerPrefix}{i}");
+        Blackjack.StartTest(TestTable.Ledger);
         StrayRoll = null;
         Note("Test mode on. Nothing is saved, no gil moves, and posts only show in your chat log.");
     }
@@ -44,6 +49,7 @@ internal sealed class Dealer
     public void EndTest()
     {
         TestTable = null;
+        Blackjack.EndTest();
         StrayRoll = null;
         plugin.Sender.Clear();
         Note("Test mode off. Back to the real table.");
@@ -95,6 +101,7 @@ internal sealed class Dealer
     {
         if (!TestMode)
             TableStore.Save(RealTable);
+        Blackjack.SaveOwn();
     }
 
     public void Post(IEnumerable<string> lines)
@@ -174,6 +181,13 @@ internal sealed class Dealer
             Note($"A real trade with {partner} ({Core.Chat.TablePosts.SignedGil(gilChange)}) happened during test mode and was not recorded.", true);
             return;
         }
+        if (Config.DealerGame == GameKind.Blackjack)
+        {
+            Blackjack.OnTrade(partner, gilChange);
+            // The tab is shared, and roulette's file is where it's saved.
+            Save();
+            return;
+        }
         var outcome = Table.RecordTrade(partner, gilChange);
         Note(outcome.Note, outcome.Kind == TradeKind.Unmatched);
         Save();
@@ -183,6 +197,12 @@ internal sealed class Dealer
     {
         if (Config.Mode != PluginMode.Dealer || !roll.IsSelf)
             return;
+        if (roll.IsDice)
+        {
+            Blackjack.OnRoll(roll);
+            Save();
+            return;
+        }
         if (roll.OutOf is { } outOf && outOf != Table.Rules.DieSize)
         {
             Note($"Ignored a /random out of {outOf}. The table rolls out of {Table.Rules.DieSize}.", true);

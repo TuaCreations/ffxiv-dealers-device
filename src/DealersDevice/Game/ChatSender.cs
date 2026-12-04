@@ -1,5 +1,6 @@
 using System.Text;
 using Dalamud.Plugin.Services;
+using DealersDevice.Core.Blackjack;
 using FFXIVClientStructs.FFXIV.Client.System.String;
 using FFXIVClientStructs.FFXIV.Client.UI;
 
@@ -12,7 +13,8 @@ namespace DealersDevice.Game;
 internal sealed class ChatSender : IDisposable
 {
     private const int MaxBytes = 500;
-    private readonly Queue<string> queue = new();
+    /// <summary>A command to send, or (with no command) a pause before the next one.</summary>
+    private readonly Queue<(string? Command, double Wait)> queue = new();
     private readonly Configuration config;
     private DateTime nextSend = DateTime.MinValue;
 
@@ -22,7 +24,7 @@ internal sealed class ChatSender : IDisposable
         Services.Framework.Update += OnUpdate;
     }
 
-    public int Pending => queue.Count;
+    public int Pending => queue.Count(q => q.Command != null);
 
     public string ChannelCommand => config.PostChannel switch
     {
@@ -47,6 +49,26 @@ internal sealed class ChatSender : IDisposable
             Enqueue($"/tell {player} {line}");
     }
 
+    /// <summary>Runs a macro's lines and waits, in order.</summary>
+    public void Run(IEnumerable<MacroStep> steps)
+    {
+        foreach (var step in steps)
+        {
+            if (step.Command != null)
+                Enqueue(step.Command);
+            else if (step.WaitSeconds > 0)
+                queue.Enqueue((null, step.WaitSeconds));
+        }
+    }
+
+    /// <summary>Sends commands exactly as written, one per line (such as "/p" then "/dice 13").</summary>
+    public void Commands(string lines)
+    {
+        foreach (var line in lines.Replace("\r", "").Split('\n'))
+            if (line.Trim().Length > 0)
+                Enqueue(line.Trim());
+    }
+
     public void Clear() => queue.Clear();
 
     private void Enqueue(string command)
@@ -57,14 +79,20 @@ internal sealed class ChatSender : IDisposable
             Services.Log.Warning($"Chat line too long, not sent: {command}");
             return;
         }
-        queue.Enqueue(command);
+        queue.Enqueue((command, 0));
     }
 
     private void OnUpdate(IFramework framework)
     {
         if (queue.Count == 0 || DateTime.UtcNow < nextSend || !Services.ClientState.IsLoggedIn)
             return;
-        SendNow(queue.Dequeue());
+        var (command, wait) = queue.Dequeue();
+        if (command == null)
+        {
+            nextSend = DateTime.UtcNow.AddSeconds(wait);
+            return;
+        }
+        SendNow(command);
         nextSend = DateTime.UtcNow.AddSeconds(Math.Max(0.5, config.PostGapSeconds));
     }
 
@@ -75,9 +103,18 @@ internal sealed class ChatSender : IDisposable
         {
             // Strip anything the chat box wouldn't accept from a keyboard, and refuse the line if that changed it.
             text->SanitizeString((AllowedEntities)0x27F, null);
+            if (text->ToString() != command && command.Contains(BjPosts.Tag) && Card.WithSuitLetters(command) is var plain && plain != command)
+            {
+                // Card suits the game won't take go out as letters ("7H"), which the player plugin also reads.
+                text->Dtor(true);
+                text = Utf8String.FromString(plain);
+                text->SanitizeString((AllowedEntities)0x27F, null);
+                command = plain;
+            }
             if (text->ToString() != command)
             {
                 Services.Log.Warning($"Chat line had characters the game won't take, not sent: {command}");
+                Services.Chat.PrintError($"[Dealer's Device] Not sent, the game won't take some characters in: {command}");
                 return;
             }
             UIModule.Instance()->ProcessChatBoxEntry(text, IntPtr.Zero, false);
