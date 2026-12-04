@@ -363,6 +363,8 @@ public class BlackjackTests
     [InlineData("Random! 7 (out of 13)", 7, 13)]
     [InlineData("Random! (out of 13) 7", 7, 13)]
     [InlineData("Random! (1-13) 9", 9, 13)]
+    [InlineData("Random! (1-13) \uE03E 8", 8, 13)]
+    [InlineData("Random! (1-13) \uE03E 8 \uE04B", 8, 13)]
     public void DiceLinesParse(string text, int value, int? outOf)
     {
         Assert.True(RollParser.TryParse(text, out var roll));
