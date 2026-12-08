@@ -116,6 +116,10 @@ internal sealed class PlayerWindow : Window
         if (message != null)
             ImGui.TextColored(messageBad ? Palette.Bad : Palette.Good, message);
 
+        if (ImGui.Button(plugin.HandsWindow.IsOpen ? "Close the cards window" : "Open the cards window"))
+            plugin.HandsWindow.Toggle();
+        if (ImGui.IsItemHovered())
+            ImGui.SetTooltip("A separate, resizable window with big cards and your move buttons. Also /blackjack cards.");
         BlackjackFelt.Draw("pfelt", BlackjackFelt.From(v, Me), effects, 100);
 
         ImGui.TextColored(Palette.Muted, "Cards are the dealer's /dice 13 (1 is an Ace, 11 to 13 are J, Q, K). Suits are only for looks.");

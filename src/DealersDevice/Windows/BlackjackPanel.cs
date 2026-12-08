@@ -53,6 +53,10 @@ internal sealed class BlackjackPanel
         DrawPhaseBar();
         ImGui.Separator();
         DrawMacroButtons();
+        if (ImGui.Button(plugin.HandsWindow.IsOpen ? "Close the cards window" : "Open the cards window"))
+            plugin.HandsWindow.Toggle();
+        if (ImGui.IsItemHovered())
+            ImGui.SetTooltip("A separate, resizable window with big cards. Also /blackjack cards.");
         BlackjackFelt.Draw("bjfelt", BlackjackFelt.From(Table), effects, 96, n => selected = n, selected);
         DrawSeats();
         ImGui.Separator();

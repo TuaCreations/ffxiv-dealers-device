@@ -69,3 +69,42 @@ public class BoardLayoutTests
         Assert.Empty(BetCatalog.All.Select(s => s.Id).Except(found));
     }
 }
+
+public class ArtBoardTests
+{
+    // Pixel spots on the 3072 x 1620 table art.
+    private static string? At(float px, float py) => DealersDevice.Core.Roulette.ArtBoard.HitTest(px / 3072f, py / 1620f)?.Id;
+
+    [Xunit.Theory]
+    [Xunit.InlineData(554, 518, "3")]
+    [Xunit.InlineData(2512, 874, "34")]
+    [Xunit.InlineData(355, 600, "00")]
+    [Xunit.InlineData(355, 820, "0")]
+    [Xunit.InlineData(355, 696, "Split 0/00")]
+    [Xunit.InlineData(643.5f, 518, "Split 3/6")]
+    [Xunit.InlineData(554, 607.5f, "Split 2/3")]
+    [Xunit.InlineData(643.5f, 607.5f, "Corner 2/3/5/6")]
+    [Xunit.InlineData(554, 950, "Street 1-3")]
+    [Xunit.InlineData(643.5f, 950, "Line 1-6")]
+    [Xunit.InlineData(2700, 518, "3rd Column")]
+    [Xunit.InlineData(1000, 1040, "1st 12")]
+    [Xunit.InlineData(1350, 1180, "Red")]
+    [Xunit.InlineData(1500, 1320, "Prime Line")]
+    [Xunit.InlineData(100, 100, null)]
+    public void ArtSpotsHitTheRightBets(float px, float py, string? id)
+    {
+        Xunit.Assert.Equal(id, At(px, py));
+    }
+
+    [Xunit.Fact]
+    public void ArtMappingRoundTrips()
+    {
+        foreach (var (x, y) in new[] { (1.5f, 0.5f), (7.2f, 2.0f), (13.5f, 1.0f), (0.5f, 1.0f), (6f, DealersDevice.Core.Roulette.BoardLayout.DozenY + 0.3f) })
+        {
+            var (fx, fy) = DealersDevice.Core.Roulette.ArtBoard.ToArt(x, y);
+            var back = DealersDevice.Core.Roulette.ArtBoard.FromArt(fx, fy)!.Value;
+            Xunit.Assert.Equal(x, back.X, 3);
+            Xunit.Assert.Equal(y, back.Y, 3);
+        }
+    }
+}
