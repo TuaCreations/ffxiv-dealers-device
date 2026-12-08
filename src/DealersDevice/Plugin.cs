@@ -26,6 +26,7 @@ public sealed class Plugin : IDalamudPlugin
     internal DealerWindow DealerWindow { get; }
     internal PlayerWindow PlayerWindow { get; }
     internal WheelWindow WheelWindow { get; }
+    internal HandsWindow HandsWindow { get; }
     internal AboutWindow AboutWindow { get; }
 
     public Plugin(IDalamudPluginInterface pluginInterface)
@@ -46,6 +47,8 @@ public sealed class Plugin : IDalamudPlugin
         Windows.AddWindow(DealerWindow);
         Windows.AddWindow(PlayerWindow);
         Windows.AddWindow(WheelWindow);
+        HandsWindow = new HandsWindow(this);
+        Windows.AddWindow(HandsWindow);
         Windows.AddWindow(AboutWindow);
 
         Trades.TradeFinished += Dealer.OnTrade;
@@ -62,7 +65,7 @@ public sealed class Plugin : IDalamudPlugin
         });
         Services.Commands.AddHandler(BlackjackCommand, new CommandInfo(OnBlackjackCommand)
         {
-            HelpMessage = "Open the blackjack table.",
+            HelpMessage = "Open the blackjack table. Add \"cards\" for the big cards window.",
         });
         Services.PluginInterface.UiBuilder.Draw += Windows.Draw;
         Services.PluginInterface.UiBuilder.OpenMainUi += OpenMain;
@@ -87,6 +90,11 @@ public sealed class Plugin : IDalamudPlugin
 
     private void OnBlackjackCommand(string command, string args)
     {
+        if (args.Trim().Equals("cards", StringComparison.OrdinalIgnoreCase) || args.Trim().Equals("hands", StringComparison.OrdinalIgnoreCase))
+        {
+            HandsWindow.Toggle();
+            return;
+        }
         if (Config.Mode == PluginMode.Dealer)
             Config.DealerGame = GameKind.Blackjack;
         else

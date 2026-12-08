@@ -15,7 +15,7 @@ The game's own `/random` and `/dice` decide every result. The plugin never makes
 
 - Six seats. Seat a player by name or from your target.
 - **Trade tracking:** when a trade finishes, the gil you received goes onto that player's seat, ready to place. Gil you hand over is matched to winnings owed, then unplaced gil, then their tab.
-- **Clickable board** matching the house layout: numbers, splits (click a line), corners (click where lines cross), streets and six lines (the strip under the numbers), dozens, columns, Prime Line and the outside bets. Max bets are enforced, with a one-bet override that's noted in the ledger.
+- **Clickable board** on the creator's table art (purple for red), matching the house layout: numbers, splits (click a line), corners (click where lines cross), streets and six lines (the bottom edge of the bottom row, or the line between two columns there), dozens, columns, Prime Line and the outside bets. Max bets are enforced, with a one-bet override that's noted in the ledger.
 - **Roll capture:** after you close betting, your own `/random 38` is read from chat. Rolls out of anything else are ignored. A missed roll can be typed in by hand, and is marked that way in the history.
 - **Payouts:** each seat shows what it gets back. Trade it over and it's recorded, or put it on the player's tab.
 - **Tabs** (house credit), **free play** seats, round history, a session summary and a CSV export of the ledger.
@@ -47,6 +47,7 @@ Played in a party, up to 7 players. Each card is the dealer's `/dice 13`: 1 is a
 **Player** (Blackjack tab in player mode)
 
 - Shows the dealer's cards and every seat's hands with the Tua Creations card art.
+- **Cards window** (`/blackjack cards`, or the button in the Blackjack tab): a separate, resizable window with a card size slider, for dealer and players alike. Players' move buttons are there too.
 - On your turn, **Hit**, **Stand**, **Double down** and **Split** buttons post your request to party chat. The dealer still rolls and carries it out.
 - Natural blackjacks sparkle and busts flash and shake.
 

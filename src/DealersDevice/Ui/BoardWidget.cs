@@ -27,23 +27,50 @@ internal sealed class BoardWidget
     private Vector2 origin;
     private float u;
 
+    /// <summary>The creator's table art, when it has loaded; the board is drawn by hand until then.</summary>
+    private bool art;
+    private Vector2 artSize;
+
+    private static string ArtPath => Path.Combine(Services.PluginInterface.AssemblyLocation.Directory!.FullName, "images", "roulette-table.jpg");
+
     public float HeightFor(float width) => width / Cols * BoardLayout.Height;
 
     /// <summary>Draws the board. Returns the spot left-clicked this frame, and sets the right-clicked one.</summary>
     public string? Draw(string id, float width, Func<string, IEnumerable<Chip>> chipsOn, int? focusSeat, int? result, out string? rightClicked)
     {
         rightClicked = null;
-        u = MathF.Max(18f, width / Cols);
-        var size = new Vector2(u * Cols, HeightFor(u * Cols));
+        var tex = Services.Textures.GetFromFileAbsolute(ArtPath).GetWrapOrDefault();
+        art = tex != null;
+        Vector2 size;
+        if (art)
+        {
+            width = MathF.Max(360f, width);
+            artSize = new Vector2(width, width / ArtBoard.Aspect);
+            size = artSize;
+            u = width * ArtBoard.CellWidth;
+        }
+        else
+        {
+            u = MathF.Max(18f, width / Cols);
+            size = new Vector2(u * Cols, HeightFor(u * Cols));
+        }
         origin = ImGui.GetCursorScreenPos();
         ImGui.InvisibleButton(id, size);
         var hovered = ImGui.IsItemHovered();
         var spot = hovered ? HitTest(ImGui.GetMousePos()) : null;
         var dl = ImGui.GetWindowDrawList();
 
-        dl.AddRectFilled(origin, origin + size, Palette.U32(Palette.Felt), 6f);
-        DrawNumbers(dl, result);
-        DrawOutside(dl);
+        if (art)
+        {
+            dl.AddImage(tex!.Handle, origin, origin + size);
+            DrawArtExtras(dl, result);
+        }
+        else
+        {
+            dl.AddRectFilled(origin, origin + size, Palette.U32(Palette.Felt), 6f);
+            DrawNumbers(dl, result);
+            DrawOutside(dl);
+        }
 
         if (spot != null)
         {
@@ -70,7 +97,7 @@ internal sealed class BoardWidget
         if (spot != null)
         {
             ImGui.BeginTooltip();
-            ImGui.TextUnformatted(spot.Id);
+            ImGui.TextUnformatted(spot.Id == "Red" ? "Purple (posts as Red)" : spot.Id);
             ImGui.TextColored(Palette.Muted, $"{HouseRules.KindName(spot.Kind)} · covers {spot.Pockets.Count}");
             var mine = chipsOn(spot.Id).Where(c => focusSeat == null || c.Seat == focusSeat).Sum(c => c.Amount);
             if (mine > 0)
@@ -85,7 +112,13 @@ internal sealed class BoardWidget
 
     // ---------- Geometry ----------
 
-    private Vector2 P(float x, float y) => origin + new Vector2(x * u, y * u);
+    private Vector2 P(float x, float y)
+    {
+        if (!art)
+            return origin + new Vector2(x * u, y * u);
+        var (fx, fy) = ArtBoard.ToArt(x, y);
+        return origin + new Vector2(fx, fy) * artSize;
+    }
 
     /// <summary>Number at a grid row (0 is the top row: 3, 6 ... 36) and column (0 to 11).</summary>
 
@@ -136,14 +169,30 @@ internal sealed class BoardWidget
             case BetKind.Street:
             case BetKind.SixLine:
                 var x = spot.Pockets.Select(p => Mid(PocketRect(p)).X).Average();
-                return new Vector2((float)x, origin.Y + (StripY + StripH / 2) * u);
+                return new Vector2((float)x, P(0, StripY + StripH / 2).Y);
             default:
                 return Mid(OutsideRect(spot.Id));
         }
     }
 
-    private BetSpot? HitTest(Vector2 mouse) =>
-        BoardLayout.HitTest((mouse.X - origin.X) / u, (mouse.Y - origin.Y) / u);
+    private BetSpot? HitTest(Vector2 mouse) => art
+        ? ArtBoard.HitTest((mouse.X - origin.X) / artSize.X, (mouse.Y - origin.Y) / artSize.Y)
+        : BoardLayout.HitTest((mouse.X - origin.X) / u, (mouse.Y - origin.Y) / u);
+
+    /// <summary>On the art: the winning pocket's outline and the Prime Line box, which the art doesn't have.</summary>
+    private void DrawArtExtras(ImDrawListPtr dl, int? result)
+    {
+        if (result is { } r)
+        {
+            var (a, b) = PocketRect(r);
+            dl.AddRect(a, b, Palette.U32(Palette.Gold), 3f, ImDrawFlags.None, 3f);
+            dl.AddRectFilled(a, b, Palette.U32(Palette.Gold with { W = 0.18f }), 3f);
+        }
+        var (pa, pb) = OutsideRect("Prime Line");
+        dl.AddRectFilled(pa, pb, Palette.U32(new Vector4(0.07f, 0.05f, 0.09f, 0.85f)), 3f);
+        dl.AddRect(pa, pb, Palette.U32(new Vector4(0.75f, 0.7f, 0.8f, 0.8f)), 3f);
+        CenteredText(dl, (pa + pb) / 2, "PRIME LINE  2 · 3 · 5 · 7 · 11 · 13 · 17 · 19 · 23 · 29 · 31", Palette.Text);
+    }
 
     // ---------- Drawing ----------
 

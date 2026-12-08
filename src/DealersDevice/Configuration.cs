@@ -56,6 +56,9 @@ public sealed class Configuration : IPluginConfiguration
     /// <summary>Show the natural blackjack and bust effects.</summary>
     public bool CardEffects { get; set; } = true;
 
+    /// <summary>Card height in the separate Blackjack Hands window.</summary>
+    public float HandsCardHeight { get; set; } = 180f;
+
     public string MacroText(string name) =>
         BlackjackMacros.TryGetValue(name, out var t) ? t : Macros.Defaults.TryGetValue(name, out var d) ? d : "";
 

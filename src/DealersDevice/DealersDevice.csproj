@@ -19,6 +19,7 @@
   <ItemGroup>
     <Content Include="images\icon.png" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="images\tua-creations.png" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="images\roulette-table.jpg" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="images\wheel-base.jpg" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="images\wheel-disc.png" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="images\cards\*.jpg" CopyToOutputDirectory="PreserveNewest" />
